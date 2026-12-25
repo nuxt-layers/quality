@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "artefact": "quality",
+  "requirements": [
+    {
+      "id": "quality-database",
+      "kind": "postgresql",
+      "port": "database",
+      "contract": "CONTRACT.md",
+      "compatibility": "Application PostgreSQL 18, UTF-8, scoped quality schema, separate owner migration and runtime identities, transactions, RLS and accepted recovery (DB-01, APP-01–04).",
+      "optional": false,
+      "failureBehavior": "Fail readiness for durable operations; no unscoped or substitute storage. Recover and reconcile before admitting affected operations."
+    },
+    {
+      "id": "qualified-utc",
+      "kind": "utc-assurance",
+      "port": "bindings.clock",
+      "contract": "CONTRACT.md",
+      "compatibility": "Infrastructure UTC-01 via Clock qualified current time and assurance; verify validity and scope.",
+      "optional": false,
+      "failureBehavior": "Refuse time-sensitive commitments and positive eligibility if unknown or untrusted."
+    }
+  ]
+}

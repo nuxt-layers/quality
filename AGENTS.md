@@ -1,0 +1,11 @@
+# Machine-assisted development instructions
+
+Retrieve and apply the current accepted architecture instructions, development protocol and applicable accepted decisions and standards (entries *Architecture instructions*, *Development protocol* and the decision rows in [RESOURCES.md](RESOURCES.md)). Use the approved conceptual design and this repository's [CONTRACT.md](CONTRACT.md) to establish ownership, scope and interfaces. Consume other artefacts only through their published public contracts.
+
+Work within the authorised scope; preserve unrelated work and report evidence, limitations and material decisions in the owning pull request. Do not execute tests or builds, merge protected branches, or change accepted architecture without explicit authorisation. Do not invent missing contracts or claim unverified functionality. Keep repository-specific instructions limited to genuine local requirements.
+
+## Repository-specific requirements
+
+Quality owns technical inspection, quality plans/methods, evidence, non-conformance, CAPA, quality review and designated technical gate decisions. Product owns design; Manufacturing owns operational execution; Inventory owns stock and physical restriction; Qualification/Asset/Verification own competence, calibration and issuer facts respectively. Preserve exact revisions, provenance, qualified source evidence, independent review and current scoped IAM decisions. Never infer a physical effect from a Quality verdict or receipt of a message.
+
+Implement the accepted target [CONTRACT.md](CONTRACT.md) and Quality conceptual design, with a framework-independent service and optional Nuxt presentation. Use one owning transaction with durable idempotency, revision checking, accountability and outbox; no private cross-owner stores or duplicated workflows. Maintain the public types, runtime schemas and declarations together, and use exact decimal arithmetic. Apply the accepted toolchain catalogue and local toolchain record. Verify headless and elected workspace, scoped real-provider acceptance, failure/recovery and mock parity under the four gates; document storage, threats, applicable controls and evidence. Do not implement reconciliation gaps by inventing provider signatures. No tests, build or CI execution without explicit authority.
