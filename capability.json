@@ -1,0 +1,267 @@
+{
+  "schemaVersion": "1",
+  "name": "@nuxt-layers/quality",
+  "version": "0.0.0",
+  "classification": "domain",
+  "status": "target-contract",
+  "provides": [
+    {
+      "capability": "Quality",
+      "contractVersion": "1",
+      "interfaces": [
+        "quality-plan",
+        "inspection",
+        "non-conformance",
+        "quality-disposition",
+        "corrective-action",
+        "quality-review",
+        "quality-evidence",
+        "quality-query",
+        "quality-portability",
+        "quality-report-source",
+        "quality-discovery",
+        "quality-events",
+        "quality-settings",
+        "quality-tasks",
+        "quality-ingress",
+        "quality-http",
+        "quality-errors",
+        "quality-presentation",
+        "help-resources",
+        "internationalisation-resources"
+      ]
+    }
+  ],
+  "requires": [
+    {
+      "capability": "IAMIntegration",
+      "contractVersion": "1",
+      "optional": false,
+      "interfaces": [
+        "caller-resolution",
+        "access-decision-port",
+        "rights-manifest"
+      ],
+      "purpose": "ScopedIAM resolveScopedCaller/decideScoped, exact Quality permission registration and actual resource scope; current allow with satisfied obligations."
+    },
+    {
+      "capability": "Configuration",
+      "contractVersion": "2",
+      "optional": false,
+      "interfaces": [
+        "setting-declaration",
+        "effective-settings",
+        "setting-change"
+      ],
+      "purpose": "Declare Quality settings; qualified atomic effective settings and Configuration-owned requestChange receipt; never infer activation."
+    },
+    {
+      "capability": "Clock",
+      "contractVersion": "1",
+      "optional": false,
+      "interfaces": [
+        "current-time",
+        "temporal-validation",
+        "temporal-arithmetic"
+      ],
+      "purpose": "Qualified now, temporal validation, arithmetic and validity; no system-clock fallback for consequential decisions."
+    },
+    {
+      "capability": "ErrorNormalisation",
+      "contractVersion": "1",
+      "optional": false,
+      "interfaces": [
+        "normalise-error"
+      ],
+      "purpose": "normaliseError with registered Quality catalogue; preserve actual source outcome and uncertainty."
+    },
+    {
+      "capability": "Audit",
+      "contractVersion": "1",
+      "optional": false,
+      "interfaces": [
+        "evidence-intake"
+      ],
+      "purpose": "Registered source assertions, source outbox, submit and reconcileReceipt; custody distinct from Quality commit."
+    },
+    {
+      "capability": "Logging",
+      "contractVersion": "1",
+      "optional": false,
+      "interfaces": [
+        "diagnostic-intake"
+      ],
+      "purpose": "Registered quality DiagnosticDefinition, submit/submitDurable and getReceipt; scoped bounded diagnostics."
+    },
+    {
+      "capability": "Media",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "media-intake",
+        "media-reference-admission",
+        "media-delivery"
+      ],
+      "purpose": "Media prepare/claim, approved revision and reference eligibility, reserve/confirm use and authorised deliver."
+    },
+    {
+      "capability": "Policy",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "policy-evaluation"
+      ],
+      "purpose": "evaluatePolicy with exact source facts, applicable decision/obligations and qualified revision."
+    },
+    {
+      "capability": "LegalCompliance",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "qualified-constraint"
+      ],
+      "purpose": "getQualifiedConstraints and qualified hold/retention source outcome."
+    },
+    {
+      "capability": "Privacy",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "disclosure-constraint"
+      ],
+      "purpose": "resolveDisclosure/resolveRetention and applicable processing decision."
+    },
+    {
+      "capability": "Workflow",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "procedure-requirement-evidence",
+        "approval-outcome"
+      ],
+      "purpose": "Exact Quality procedure-requirement-evidence source binding and getOutcome; approval is not execution."
+    },
+    {
+      "capability": "IntegrationsService",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "provider-operation",
+        "callback-intake"
+      ],
+      "purpose": "getOperationCapabilities, submitProviderOperation, getAttempt/getReceipt, reconcileAttempt and qualified callback."
+    },
+    {
+      "capability": "MessageQueue",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "message-handoff"
+      ],
+      "purpose": "handoff and reconcileCustody with registered committed source claim/checkpoint."
+    },
+    {
+      "capability": "Scheduler",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "schedule-registration"
+      ],
+      "purpose": "registerSchedule and registered current authorised handler, occurrence and deadline."
+    },
+    {
+      "capability": "Notifications",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "notice-intake"
+      ],
+      "purpose": "submitNotice and independent delivery receipt; no confidential payload."
+    },
+    {
+      "capability": "Observability",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "signal-intake"
+      ],
+      "purpose": "Registered recorder or submitTelemetry with bounded source metrics."
+    },
+    {
+      "capability": "Export",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "render-document"
+      ],
+      "purpose": "renderDocument/renderPdf for permitted qualified report; native CSV/JSON remain."
+    },
+    {
+      "capability": "UI",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "component-library"
+      ],
+      "purpose": "Published component-library public components and context, optional workspace only."
+    },
+    {
+      "capability": "ThemeManager",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "effective-theme"
+      ],
+      "purpose": "SemanticPresentationTheme v1, effective theme and public presentation.css."
+    },
+    {
+      "capability": "Help",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "contextual-help"
+      ],
+      "purpose": "Native manifest/context contribution, resolveContext/getTopic."
+    },
+    {
+      "capability": "Localisation",
+      "contractVersion": "1",
+      "optional": true,
+      "interfaces": [
+        "translation-request"
+      ],
+      "purpose": "requestTranslation and qualified current attributable result."
+    }
+  ],
+  "publicExports": [
+    ".",
+    "./contracts",
+    "./nuxt"
+  ],
+  "ports": [
+    {
+      "port": "database",
+      "optional": false,
+      "purpose": "Scoped PostgreSQL connection and independent migration lifecycle"
+    },
+    {
+      "port": "sourceBindings",
+      "optional": true,
+      "purpose": "Qualified conditional source proofs; source or registered ingress remains owner-authoritative."
+    },
+    {
+      "port": "ownerEffects",
+      "optional": true,
+      "purpose": "Selected Inventory/Manufacturing own-effect submission and exact read-back; recommendation without binding never claims execution."
+    },
+    {
+      "port": "utcAssurance",
+      "optional": false,
+      "purpose": "Separately qualified read-only infrastructure UTC-01 assurance for time-sensitive reliance."
+    }
+  ],
+  "integration": {
+    "headless": "createQuality",
+    "nuxt": "./nuxt"
+  }
+}
