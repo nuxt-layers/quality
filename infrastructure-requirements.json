@@ -14,9 +14,9 @@
     {
       "id": "qualified-utc",
       "kind": "utc-assurance",
-      "port": "bindings.clock",
+      "port": "utcAssurance",
       "contract": "CONTRACT.md",
-      "compatibility": "Infrastructure UTC-01 via Clock qualified current time and assurance; verify validity and scope.",
+      "compatibility": "Infrastructure UTC-01 utc-synchronisation read-only assurance observation for actual installation, independently qualified freshness and validity; Clock supplies ordinary time and arithmetic.",
       "optional": false,
       "failureBehavior": "Refuse time-sensitive commitments and positive eligibility if unknown or untrusted."
     }

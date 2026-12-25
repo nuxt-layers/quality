@@ -1,6 +1,6 @@
 # Quality public contract
 
-**Status:** Target contract, compatibility 1, package `@nuxt-layers/quality` (development identity 0.0.0). No implementation, published package, release, or independent/provider acceptance exists in this repository. This contract is proposed for owner acceptance against *Quality conceptual design* in [RESOURCES.md](RESOURCES.md). All guarantees below describe target behaviour.
+**Status:** Target contract, compatibility 1, package `@nuxt-layers/quality` (development identity 0.0.0). No implementation, published package, release, or independent/provider acceptance exists in this repository. This contract defines the Quality target against *Quality conceptual design* in [RESOURCES.md](RESOURCES.md). All guarantees below describe target behaviour.
 
 ## Install and compose
 
@@ -12,18 +12,26 @@ Select the compatible package in the host's normal artefact resolution and lockf
 | `./contracts` | Runtime-independent value, operation, event, permission and error definitions; canonical serialisable schemas and validation |
 | `./nuxt` | Optional Nuxt contribution: versioned HTTP adapter, route-mounted QualityWorkspace, help and message contributions |
 
-Compose once per installation using `createQuality(options: QualityOptions): QualityService`; no I/O during construction. `start(): Promise<void>` validates compatible bindings, scoped migration/runtime database availability and required settings; register declared permissions, settings, policies, handlers and resources, reconcile pending effects then admit operations. `stop(): Promise<void>` drains/checkpoints and releases owned resources. Host selects headless or elected HTTP/workspace (independently), mount path and brand/context, supplies the required public provider bindings and scoped database. No business logic in host; ≤50 lines capability-specific composition. The optional workspace requires compatible UI, Theme Manager and Help, and uses the same service and IAM decisions as headless. The host owns route placement and global context; no automatic inheritance or auth bypass.
+Compose once per installation using `createQuality(options: QualityOptions): QualityService`; no I/O during construction. `start(): Promise<void>` validates compatible bindings, scoped migration/runtime database availability and required settings; register declared permissions, settings, policies, handlers and resources, reconcile pending effects then admit operations. `stop(): Promise<void>` drains/checkpoints and releases owned resources. Host selects headless or elected HTTP/workspace (independently), mount path and brand/context, supplies the required public provider bindings and scoped database. No business logic in host; ≤50 lines capability-specific composition. The optional workspace requires compatible UI, Theme Manager and Help, and uses the same service and IAM decisions as headless. The host owns route placement and global context; no automatic inheritance or auth bypass. SourceBindings and ownerEffects are optional selected composition projections; the host binds owner-supplied public adapters or approved qualified ingress, not source business logic. A selected effect requires its destination binding or qualified owner intake and read-back; the native Quality recommendation can exist without it but never claims execution.
 
 ```ts
 export interface QualityOptions {
   contractVersion: 1;
   installationId: string;
+  utcAssurance: QualityUtcAssurance; // separately qualified host infrastructure observation
   database: QualityDatabase; // scoped host PostgreSQL runtime connection and separate migration lifecycle
-  bindings: QualityBindings; // registered owner bindings, mapped in dependency table
+  bindings: QualityBindings; // registered shared owner bindings, mapped in dependency table
+  sourceBindings?: SourceBindings; // optional independently qualified source projections
+  ownerEffects?: Readonly<Partial<Record<'inventory'|'manufacturing',OwnerEffectBinding>>>; // optional owner-native effect bindings
   http?: boolean; // default false
   workspace?: { mount: string }; // omitted = headless/no workspace
 }
+// Each object is exactly the owner public interface subset named in Shared provider composition mapping.
+// Provider public member signatures are used verbatim; the host cannot supply a replacement business policy.
 export type QualityBindings = Readonly<Record<'iam-integration'|'configuration'|'clock'|'error-normalisation'|'audit'|'logging', object>> & Readonly<Partial<Record<'media'|'policy'|'legal-compliance'|'privacy'|'workflow'|'integrations'|'message-queue'|'scheduler'|'notifications'|'observability'|'export'|'ui'|'theme-manager'|'help'|'localisation', object>>>; // object represents the actual provider-owned public binding, not arbitrary unvalidated input
+export type QualityUtcObservation = {status:'qualified'|'degraded'|'unknown';installationId:string;
+ observedAt:Instant;validUntil:Instant;reference:string};
+export interface QualityUtcAssurance { observe(): Promise<QualityUtcObservation>; }
 export interface QualityLifecycle {
   start(): Promise<void>;
   stop(): Promise<void>;
@@ -79,7 +87,7 @@ A full inspection requires each declared unit; sampling requires an approved pop
 
 ### Logical data model
 
-Use a private Quality-owned relational namespace **quality**, atomic durable transactions, foreign-key-equivalent integrity and source-owner references, no private cross-owner joins. Each stored record has opaque ID, installation ID, owner scope (tenant/organisation or explicitly installation-owned), monotonically increasing revision, created/changed actor and UTC instant, classification and applicable retention/hold references. IDs unique within installation; all local relationships same authorised owning context except explicit disclosure records. A Ref is {owner, type, id, revision, scope}; validated against authoritative provenance. Instant is Clock-qualified UTC; dates and display zones use Clock. Decimal is finite canonical decimal (up to 38 significant digits, 18 fractional digits); integer nonnegative unless specified; bounded text plain, max 4,000 characters; code max 96; arrays bounded below. '?' means optional; '*' means 0..limit; '+' means 1..limit. All fields required unless marked. Source evidence and approval history are immutable after commitment; personal data and sensitive evidence inherit restricted classification.
+Use a private Quality-owned relational namespace **quality**, atomic durable transactions, foreign-key-equivalent integrity and source-owner references, no private cross-owner joins. Each stored record has opaque ID, installation ID, owner scope (tenant/organisation or explicitly installation-owned), monotonically increasing revision, created/changed actor and UTC instant, classification and applicable retention/hold references. IDs unique within installation; all local relationships same authorised owning context except explicit disclosure records. A Ref is {owner, type, id, revision, scope}; validated against authoritative provenance. Quality-owned revision is a positive integer; external source revisions preserve the provider's exact opaque version (positive integer or non-empty version string), with no fabricated numeric coercion. Instant is Clock-qualified UTC; dates and display zones use Clock. Decimal is finite canonical decimal (up to 38 significant digits, 18 fractional digits); integer nonnegative unless specified; bounded text plain, max 4,000 characters; code max 96; arrays bounded below. '?' means optional; '*' means 0..limit; '+' means 1..limit. All fields required unless marked. Source evidence and approval history are immutable after commitment; personal data and sensitive evidence inherit restricted classification.
 
 | Model and purpose | Fields (type/cardinality) and meaning, authority and constraints |
 |---|---|
@@ -123,12 +131,13 @@ Types in this section and the model field catalogue above are jointly normative.
 
 ```ts
 export type Id = string;
-export type Revision = number; // positive safe integer
+export type Revision = number; // positive safe integer for Quality-owned state
+export type SourceRevision = Revision|string; // original provider version, never coerced
 export type Instant = string; // qualified UTC RFC 3339, millisecond precision
 export type Decimal = string; // canonical exact decimal; no exponent, NaN or float
 export type Scope = {installationId: Id; ownership: 'installation'|'tenant'|'organisation';
   tenantId?: Id; organisationId?: Id; groupId?: Id};
-export type Ref = {owner: string; type: string; id: Id; revision: Revision; scope: Scope};
+export type Ref = {owner: string; type: string; id: Id; revision: SourceRevision; scope: Scope};
 export type Severity = 'minor'|'major'|'critical';
 export type Verdict = 'pass'|'fail'|'indeterminate';
 export type Eligibility = 'current'|'withdrawn'|'expired'|'disputed';
@@ -162,7 +171,7 @@ export type ObservationInput = {sampleId:Id;criterionId:Id;value?:Decimal|boolea
  observedAt:Instant;unit?:string;uncertainty?:Decimal;methodRef:Ref;instrumentRef?:Ref;
  calibrationEvidenceRef?:Ref;producerRef:Ref;competenceEvidenceRefs:readonly Ref[];
  evidenceRefs:readonly Ref[];correctionOf?:Ref};
-export type EvidenceInput = {kind:EvidenceKind;sourceRef:Ref;issuer:Ref;sourceRevision:Revision;
+export type EvidenceInput = {kind:EvidenceKind;sourceRef:Ref;issuer:Ref;sourceRevision:SourceRevision;
  observedAt:Instant;issuedAt?:Instant;digest?:{algorithm:string;value:string};
  mediaRef?:Ref;structuredValue?:JsonValue;signatureVerificationRef?:Ref;
  validFrom?:Instant;validTo?:Instant;disclosureClass:string;correctionOf?:Ref};
@@ -200,12 +209,13 @@ export type MeasureQuery = {from:Instant;to:Instant;measure:MeasureCode;zone?:st
  view?:'summary'|'trend'|'pareto'|'run'|'histogram'|'spc'|'effectiveness';sourceRevision?:Revision;cursor?:string};
 export type ExportQuery = {selection:{kind:'records';query:PageQuery;refs?:readonly Ref[]}|
  {kind:'measures';query:MeasureQuery};format:'csv'|'json'|'pdf';fields:readonly string[]};
-export type GateQuery = {subject:SubjectScope;planRef:Ref;sourceRevision:Revision;asOf?:Instant};
+export type GateQuery = {subject:SubjectScope;planRef:Ref;sourceRevision:SourceRevision;asOf?:Instant};
 export type Gate = {verdict?:Verdict;eligibility:Eligibility|'unknown';validFrom?:Instant;validTo?:Instant;
  provenance:readonly Ref[];requiredActions:readonly Ref[];ownerActionStates:readonly OwnerActionState[]};
 export type OwnerActionState = 'requested'|'pending'|'committed'|'refused'|'unknown';
-export type SourceEvidence = {source:Ref;eventId:Id;kind:string;revision:Revision;
- observedAt:Instant;correlationId:Id;proof:Ref;payload:JsonValue};
+export type SourceEvidence = {source:Ref;eventId:Id;kind:string;revision:SourceRevision;
+ observedAt:Instant;correlationId:Id;proof:Ref;payload:JsonValue;
+ qualityProof?: AnySourceProof; ownerReceipt?: OwnerEffectReceipt};
 export type SelectionEvidence = {unitRefs?:readonly Ref[];localOrdinals?:readonly number[];
  procedureRef:Ref;seed?:string;exceptions:readonly string[]};
 export type TaskInput = {schedule:Ref;occurrence:Id;taskCode:string;deadline:Instant};
@@ -214,7 +224,7 @@ export type Settings = {'quality.retention':Readonly<Record<string,number>>;
  'quality.offlineDrafts':boolean;'quality.taskInterval':number;'quality.exportLimit':number};
 ```
 
-Scope must have an actual tenant for tenant ownership and actual tenant and organisation for organisation ownership; installation ownership excludes fabricated tenant/group. Group is delegated resource scope, not a separate owner or authority. Context passed to service is bound by IAM; production callers cannot instantiate a trusted context from a JSON body. Caller identity and assurance are resolved at invocation; types above express only requested scope and purpose. Ref revision must match target for writes; expectedRevision must agree, and is required for non-create commands (operation ID and settings change use their current revision). All arrays are readonly; required nonempty arrays and maxima as specified in the logical data model and capacity rules. Record model catalogue specifies exact named fields and enum constraints; expose only applicable model fields; no raw persistence row or arbitrary PATCH.
+Scope must have an actual tenant for tenant ownership and actual tenant and organisation for organisation ownership; installation ownership excludes fabricated tenant/group. Group is delegated resource scope, not a separate owner or authority. Context passed to service is bound by IAM; production callers cannot instantiate a trusted context from a JSON body. Caller identity and assurance are resolved at invocation; types above express only requested scope and purpose. Quality-owned Ref revision must be a positive safe integer and match target for writes; expectedRevision must agree, and is required for non-create commands (operation ID and settings change use their current revision). All arrays are readonly; required nonempty arrays and maxima as specified in the logical data model and capacity rules. Record model catalogue specifies exact named fields and enum constraints; expose only applicable model fields; no raw persistence row or arbitrary PATCH.
 
 ### Model projections and events
 
@@ -249,8 +259,8 @@ export type ModelFields = {
  disposition:DispositionInput & {findingRef:Ref;reviewRef?:Ref;
  status:'proposed'|'approved'|'refused'|'withdrawn'|'expired'};
  'owner-action':{parentRef:Ref;destinationOwner:string;action:'hold'|'release'|'rework'|'repair'|'scrap';
- subjectScope:SubjectScope;sourceRevision:Revision;requestId:Id;state:OwnerActionState;sentAt?:Instant;
- receiptRef?:Ref;receiptRevision?:Revision;confirmedAt?:Instant;retryDueAt?:Instant;reason?:string};
+ subjectScope:SubjectScope;sourceRevision:SourceRevision;requestId:Id;state:OwnerActionState;sentAt?:Instant;
+ receiptRef?:Ref;receiptRevision?:SourceRevision;confirmedAt?:Instant;retryDueAt?:Instant;reason?:string};
  capa:{originRefs:readonly Ref[];cause?:string;risk:Severity;state:CapaState;
  actions:readonly (ActionInput & {state:'planned'|'in-progress'|'done'|'refused';evidenceRefs:readonly Ref[]})[];
  baseline?:MeasureValue;target?:MeasureValue;methodRef?:Ref;reviewFrom?:Instant;reviewTo?:Instant;
@@ -358,7 +368,7 @@ export type MeasureRow = {group:string;value?:Decimal;unit?:string;numerator?:nu
  eligible:number;missing:number;provisional:number;indeterminate:number;sourceRefs:readonly Ref[];
  methodRef?:Ref;baselineRef?:Ref;limitations:readonly string[]};
 export type MeasureSnapshot = {query:MeasureQuery;rows:readonly MeasureRow[];cutoff:Instant;
- sourceRevision:Revision;completeness:'complete'|'partial';nextCursor?:string;
+ sourceRevision:SourceRevision;completeness:'complete'|'partial';nextCursor?:string;
  chart?:{kind:NonNullable<MeasureQuery['view']>;points:readonly MeasurePoint[];limitations:readonly string[]}};
 export type MeasurePoint = {id:Id;group?:string;observedAt?:Instant;value?:Decimal;unit?:string;
  uncertainty?:Decimal;lower?:Decimal;upper?:Decimal;centre?:Decimal;controlLower?:Decimal;
@@ -382,7 +392,7 @@ export type DiscoveryPage = {rows:readonly {ref:Ref;title?:string;state?:string;
  watermark?:string;completeness:'complete'|'partial';cutoff:Instant};
 ```
 
-Provider receipt, source event and discovery inputs are only admitted from registered and authorised bindings; a reference or asserted payload alone is never proof. `ConfigurationReceipt` above is a Quality projection of the owner receipt, not a substitute Configuration contract. A Quality-specific provider adapter may map a published owner operation into the required Quality effect only through that owner's public contract. Unpublished cross-owner shapes remain explicit reconciliation items; no new provider operation is defined here.
+Provider receipt, source event and discovery inputs are only admitted from registered and authorised bindings; a reference or asserted payload alone is never proof. `ConfigurationReceipt` above is a Quality projection of the owner receipt, not a substitute Configuration contract. A Quality-specific provider adapter may map a published owner operation into the required Quality effect only through that owner's public contract. The Qualified cross-owner exchange section defines the additive Quality-facing projections, including the conceptual targets for partial provider contracts; published owner operations and their original types remain unchanged.
 
 ### Operation and endpoint catalogue
 
@@ -515,14 +525,14 @@ Restrict trade secrets, personal/health evidence and customer designs; no unauth
 |---|---|---|---|
 | IAM Integration | caller-resolution, access-decision-port, rights-manifest | required | trusted caller, assurance, scope, permission declaration and current access; deny if unavailable |
 | Configuration | setting-declaration, effective-settings, setting-change | required | typed settings and revision/activation; missing mandatory policy refuses affected act |
-| Clock | current-time, temporal-validation, temporal-arithmetic | required | qualified instants, periods, deadline; refuse time-sensitive commit if untrusted |
+| Clock | current-time, temporal-validation, temporal-arithmetic | required | ordinary UTC readings, temporal validation, periods and deadlines; separately qualified Infrastructure UTC-01 observation required for time-sensitive commitment |
 | Error Normalisation | normalise-error | required | local safe catalogue mapping, no service |
 | Audit | evidence-intake | required | mandatory accountable evidence and receipt; refuse if durable guarantee absent |
 | Logging | diagnostic-intake | required | bounded diagnostics, safe loss/health; ordinary outage does not undo commit |
 | Media | media-intake, media-reference-admission, media-delivery | conditional file evidence | scoped reference, digest, scan/delivery outcome; no unsafe attachment or unqualified pass |
 | Policy / Legal Compliance / Privacy / Workflow | policy-evaluation / qualified-constraint / disclosure-constraint / procedure-requirement-evidence and approval-outcome | conditional when applicable | qualified constraints/procedure/hold and disclosure, blocked if missing; no new generic policy/workflow |
 | Product / Manufacturing / Inventory | product-revision / operation-execution / stock-operations, material-genealogy | conditional source cooperation | versioned subject/technical requirements, delegated gate and owner-specific receipt. No private store nor reverse mandatory call; accept qualified supplied proof, unknown blocks affected gate |
-| Warehouse / Logistics / Asset / Facility / Party / Order / Qualification / Verification | receiving / delivery-evidence / asset-evidence / zone-governance / party-reference / commercial-obligation / award-history / qualified-finding | conditional source facts | receipt/custody, calibration, site, parties and obligation, competence/issuer evidence; missing mandatory facts indeterminate, no duplicated source masters |
+| Warehouse / Logistics / Asset / Facility / Party / Order / Qualification / Verification | receiving / delivery-evidence / asset-evidence / zone-governance / party-reference / commercial-obligation / award-decision, award-eligibility, scheme-definition / issuer-trust, qualified-finding | conditional source facts | receipt/custody, calibration, site, parties and obligation, competence/issuer evidence; missing mandatory facts indeterminate, no duplicated source masters |
 | Integrations | provider-operation, callback-intake | optional external | lab submission/receipt and status, bounded verified request and result; unavailable stays pending; native qualified inspection unaffected |
 | Message Queue | message-handoff | optional transport | committed outbox and receipt; no event-dependent guarantee without transport, typed source queries remain authoritative |
 | Scheduler | schedule-registration | optional automatic jobs | registered scoped handler; without scheduling, due/expiry evaluated on read/write and operator can reconcile manually |
@@ -536,53 +546,133 @@ Restrict trade secrets, personal/health evidence and customer designs; no unauth
 
 No additional mandatory caching, direct storage, provider-specific client or generic approval engine. In-memory request-scoped calculation only; persistent cross-request permission/result caches Not Applicable because eligibility and evidence change and bounded indexed reads suffice; optional Search projection invalidation is source-qualified, not verdict cache. Source fact receipts contain only required snapshots, not duplicated masters. Data contribution to Reporting/Search, help and native messages does not require reverse runtime dependency. Supplier/Procurement/customer context comes through Party/Order or qualified source proof; no assumed repository/interface identifier for an absent owner. The selected infrastructure contract supplies scoped Postgres; G3 DB-01, DB-SEARCH-01 if selected Search provider, ST-01/02 where Media's selected storage requires them, UTC-01 for trusted UTC; APP-01–04 at installation integration. No provisioning, permanent allocations or production credentials here.
 
-### Provider reconciliation and composition bindings
+### Qualified cross-owner exchange (compatibility 1)
 
-The base provider contracts listed have published documents but several are **target/proposed** rather than implemented. Version below means published compatibility family, not an accepted Quality-specific integration. All exact provider-owned type definitions remain in the indicated owner's root CONTRACT.md (see Resources). QualityBindings is the composition map of registered bindings keyed by the following identifiers; required ones must be present, optional ones may be omitted. Each binding must match the owner public interface family and version at startup. No exported substitute provider method or type is implied by a conceptual interface ID. Resolve the independently verified caller and resource scope at each operation; no provider-specific SDK in public values.
+The following compatibility-1 boundary defines Quality's required interpretation and the minimum source-owned projections for cooperation. It is additive: it preserves each provider's existing interface, permissions, data model and outcome categories. The provider (or its provider-owned public adapter) maps its existing public service to the projection; where the public implementation is not yet available, the conceptual interface is the delivery specification, not a claim of a callable export. No additional provider endpoint, transport, mandatory reverse call or duplicate source master is required. Source proofs can be delivered through authenticated registered ingress instead of a synchronous lookup. Quality owns admission and technical interpretation, not the source assertion. An adapter must not manufacture missing fields or derive a positive fact from an unrelated operation.
 
-| Binding key | Compatibility / intended public IDs | Provider-owned mapping and reconciliation |
+**Exchange shapes.** Ref, Scope, Instant, Decimal and SubjectScope have the meanings in Quality's public model. Provider-specific opaque IDs, version strings and scope are preserved exactly in the source reference/proof; if a provider uses a different revision representation, retain that original immutable version in `sourceVersion` instead of converting it into a fabricated integer. Quality's local revision is independent. `evidence` references an authenticated, independently verifiable source assertion, not arbitrary JSON or a bearer credential. Effective intervals are start-inclusive, end-exclusive; `freshUntil` cannot extend source or policy validity. Historical observations remain historical; current positive reliance requires a current complete qualified projection immediately before consequential commit. Negative information is not concealed as positive; denied/absent responses do not disclose record existence.
+
+```ts
+export type SourceKind = 'product-revision'|'manufacturing-gate'|'inventory-stock'|
+ 'warehouse-receipt'|'logistics-delivery'|'asset-calibration'|'facility-zone'|
+ 'party-reference'|'commercial-obligation'|'qualification-award'|'verification-finding';
+export type SourceTarget = {owner:string;type:string;id:string;sourceVersion:string|number;scope:Scope};
+export type SourceSelection = {target:SourceTarget; subject:SubjectScope; at:Instant;
+ purpose:string; correlationId:string; requiredEvidence:readonly Ref[]};
+export type SourceBase = {target:SourceTarget;subject:SubjectScope;evidence:readonly Ref[];
+ authority:Ref;observedAt:Instant;recordedAt:Instant;effectiveFrom:Instant;
+ effectiveUntil?:Instant;freshUntil:Instant;limitations:readonly string[]};
+export type SourceDetails = {
+ 'product-revision':{item:Ref;revision:Ref;state:'approved'|'withdrawn'|'retired'|'unknown';
+  specificationRefs:readonly Ref[];technicalCriteria:readonly {id:string;sourceRef:Ref;type:'decimal'|'boolean'|'category';unit?:string;lower?:Decimal;upper?:Decimal;allowedValues?:readonly (boolean|string)[]}[];bindingFloorRefs:readonly Ref[]};
+ 'manufacturing-gate':{order:Ref;operation:Ref;definition:Ref;gateKey:string;
+  designation:Ref;mode:'native'|'delegated';required:boolean;criteriaRefs:readonly Ref[];
+  requiredScope:SubjectScope;quantity?:Decimal;unit?:string};
+ 'inventory-stock':{stockRefs:readonly Ref[];genealogyRefs:readonly Ref[];
+  quantity?:Decimal;unit?:string;restrictions:readonly Ref[];condition:'known'|'unknown'};
+ 'warehouse-receipt':{work:Ref;lineRefs:readonly Ref[];confirmationRefs:readonly Ref[];
+  custodyRefs:readonly Ref[];quantity:Decimal;unit:string;condition:'good'|'not-good'|'unknown';
+  stockReceipt?:Ref};
+ 'logistics-delivery':{shipment:Ref;leg?:Ref;unitRefs:readonly Ref[];proofRefs:readonly Ref[];
+  state:'confirmed'|'refused'|'pending'|'unknown';custodyRef?:Ref};
+ 'asset-calibration':{instrument:Ref;calibration:Ref;methodScopeRefs:readonly Ref[];
+  result:'pass'|'fail'|'unknown';calibratedAt:Instant;validUntil:Instant;
+  restrictions:readonly Ref[];issuer:Ref};
+ 'facility-zone':{site:Ref;zone:Ref;layoutRevision:Ref;use:string;
+  result:'eligible'|'restricted'|'unknown';restrictionRefs:readonly Ref[]};
+ 'party-reference':{party:Ref;kind:'person'|'organisation';
+  status:'usable'|'restricted'|'unknown';relationshipRefs:readonly Ref[]};
+ 'commercial-obligation':{order:Ref;line:Ref;acceptedRevision:Ref;
+  status:'effective'|'cancelled'|'superseded'|'unknown';
+  acceptanceRefs:readonly Ref[];nonWaivableRefs:readonly Ref[];quantity?:Decimal;unit?:string};
+ 'qualification-award':{award:Ref;decision:Ref;subject:Ref;issuer:Ref;mandate:Ref;
+  schemeRevision:Ref;status:'active'|'suspended'|'withdrawn'|'superseded'|'disputed'|'unknown';
+  finality:'final'|'non-final';outcome:'award'|'refuse'|'refer'|'correct'|'suspend'|'withdraw'|'reinstate';
+  scopeEvidence:readonly Ref[]};
+ 'verification-finding':{finding:Ref;issuer:Ref;source:Ref;claim:string;
+  status:'qualified'|'refused'|'invalid'|'revoked'|'expired'|'indeterminate';
+  subjectBinding:Ref;profile:Ref;assurance:string;value?:boolean|string|number;
+  restrictions:readonly string[]};
+};
+type SourceProof<K extends SourceKind> =
+ | {kind:K;status:'complete';fact:SourceBase & SourceDetails[K]}
+ | {kind:K;status:'partial'|'stale'|'pending'|'unknown'|'unavailable'|'denied'|'concealed';
+    correlationId:string;reasonCode:string};
+type SourceRead<K extends SourceKind> =
+ (context:ReadContext,request:SourceSelection)=>Promise<SourceProof<K>>;
+export type SourceBindings = {readonly [K in SourceKind]?: SourceRead<K>};
+export type OwnerEffectRequest = {requestId:string;idempotencyKey:string;digest:string;
+ origin:Ref;destination:'inventory'|'manufacturing';target:SourceTarget;
+ action:'hold'|'release'|'rework'|'repair'|'scrap';subject:SubjectScope;
+ technicalDecision:Ref;reason:string;expectedSourceVersion:string|number;deadline:Instant;
+ priorRestriction?:Ref};
+export type OwnerEffectReceipt =
+ | {requestId:string;digest:string;destination:'inventory'|'manufacturing';
+    state:'committed';effect:SourceTarget;receipt:Ref;subject:SubjectScope;
+    action:OwnerEffectRequest['action'];observedAt:Instant;committedAt:Instant}
+ | {requestId:string;digest:string;destination:'inventory'|'manufacturing';
+    state:'refused'|'pending'|'unknown';receipt?:Ref;reasonCode:string;observedAt:Instant};
+export type OwnerEffectBinding = {
+ submit(context:CommandContext,request:OwnerEffectRequest):Promise<OwnerEffectReceipt>;
+ readBack(context:ReadContext,request:OwnerEffectRequest):Promise<OwnerEffectReceipt>;
+};
+```
+
+The source read and effect bindings are Quality consumer-facing composition projections, not new generic services or declarations that the providers already publish identically named methods. Initialise only configured bindings; a required fact may instead come from an exact source-qualified supplied proof. Adapters may do structural mapping only. Resolve caller/workload, target, scope, recipient, current purpose and field rights through provider authority, preserve proof/limitation references and qualified times, and refuse scope or provenance mismatch. Every requested proof must match the exact subject and selection; maximum 100 evidence/related refs per projection, up to 200 technical criteria, bounded work and pages under source limits. Missing or redacted mandatory fields return partial, not complete. A complete fact can be negative. Only an authorised trusted ingress may deliver the corresponding proof in receiveSourceEvidence; unknown kinds, stale duplicate versions and unqualified assertions do not change eligibility; conflicting same-source revisions are retained for reconciliation. No reverse dependency is introduced.
+
+**Provider-specific reconciliation.** Existing published operations are used unchanged where available; the identified conceptual operations govern when the owner's published contract is partial. The following mappings define the delivered/exchanged fact, never permission to reproduce the owner's operation.
+
+| Owner and interface | Existing/target source operations and precise mapping |
+|---|---|
+| Product — product-revision | Use Product getRevision for exact item/revision, validateSelection for prospective usability, and approved specification references/values from the returned revision or an authenticated Product-owned evidence contribution. Withdrawn, retired, stale or changed revision cannot establish current suitability. Do not infer engineering tolerances from arbitrary attributes or display text; explicit approved engineering criterion/unit and binding floor evidence required. Quality owns inspection method, sampling and verdict criteria, subject to those binding constraints. If the revision projection does not expose these fields, use the additive approved source proof above. Product retains design authority. Quality's plan pins the original revision. |
+| Manufacturing — operation-execution / Quality inspection and disposition | Source getDefinition, getOrder, getOperation and requestInspection/recordGate in Manufacturing's conceptual catalogue. GateDefinition identifies native/delegated gate and exact pinned operation and definition; the source supplies the effective designation, prescribed criteria, population/quantity and validity. Manufacturing requests Quality inspection with exact gate/scope and stable source key, consumes getGate and qualified committed/revoked Quality facts. Its native recordGate remains unchanged for native gates; delegated gate records the Quality verdict reference only. Manufacturing alone decides operational continuation/rework. For owner effects map to pauseOperation/holdOrder, resumeOperation/resumeOrder, decideDisposition and createRework as applicable to exact scope and approved instructions. A refusal/pending result is not successful action, and no Quality pass commits operation completion. |
+| Inventory — stock-operations, material-genealogy | Use getGenealogy and authorised stock/hold reads; map hold to placeHold with type quality, exact subjects and technical authority ref, release to releaseHold for the exact prior hold ID with current qualified authority. Inventory evaluates every applicable restriction and retains sole stock authority. Receipts identify the committed hold/release record and actual affected subjects; a transport receipt or absent hold does not establish release. Repair/rework/scrap recommendations require the applicable owner operation and independently confirmed inventory movement if any; no synthetic direct stock mutation. |
+| Warehouse — receiving | Conceptual getWork and confirmed line/verified work/committed handover records (confirmLine, verifyWork, commitHandover). Supply exact work/site/line confirmations, actual counted units, condition, custody and separately confirmed Inventory receipt if applicable. Warehouse's ingestObservation accepts qualified Quality disposition, not proof of physical handling; refuse unconfirmed or mismatched reception. Native handling inspection remains separate; Quality consumes no private warehouse tables. |
+| Logistics — delivery-evidence | Use getShipment/getTimeline and getProof/listProofs; preserve actual proof, shipment leg, handling-unit scope, status and custody acknowledgement. Failed/refused/pending delivery is not confirmed delivery. No inferred receipt from planned route or carrier dispatch. |
+| Asset — asset-evidence | Use getAsset/listObservations/listObligations and listHistory for exact instrument, calibration observation, accepted outcome, applicable method/measurement scope, obligation/validity and restrictions. Only source-authored qualified calibration evidence grants prospective suitability under pinned Quality method; unknown/missing expiry/scope or withdrawal blocks affected use. No calibration lifecycle or certification created in Quality. |
+| Facility — zone-governance | Use applicable source zone/layout revision, restrictions and public eligibility qualification; qualifySpace may be used only where its published scope/use semantics match the selected work. Otherwise use the additive source projection of approved zone constraints. No inference from geometry or an unqualified facility identifier; Facility retains site restrictions. |
+| Party — party-reference | resolveParties/getSnapshot with registered purpose and minimum qualifying fields; use source status and qualified representation evidence where needed. Unknown/erased/concealed or inapplicable representation is not recipient or producer authority. Explicit Quality grant plus IAM and current source privacy rules remain required. |
+| Order — commercial-obligation | Use getOrder with exact accepted revision and qualified obligation/line evidence. Only effective accepted obligations may supply acceptance requirements/non-waivable floors explicitly linked to the scope. If these are not exposed, consume signed source evidence from Order or qualified applicable legal/contract authority; do not treat commercial acceptance, payment or a generic order as technical conformity. |
+| Qualification — award-decision, award-eligibility, scheme-definition | Use QualificationAwardV1.getAward with exact award, subject and issuer; match current final active award or positively confirmed corrective/reinstated award, decision, mandate, scheme revision and validity. Consume scheme/eligibility evidence only through the corresponding Qualification conceptual interfaces when required; history is obtained as an attributed award revision, not a separate award-history contract. Quality alone applies the plan's competence rule, including role/method/scope; a Qualification award is not authority to inspect or approve. Award status change/correction/withdrawal revokes prospective reliance; historical fact retained. No reverse required dependency. |
+| Verification — issuer-trust and qualified-finding | Use EvaluateIssuerTrust, VerifyClaim, GetEvaluation and CheckAttestationStatus from the published compatibility-1 projection where the exact audience, purpose, issuer, mandate, profile, subject and claim can be bound. General Quality use follows the same conceptual operations and source-qualified findings; no expansion of an existing Credentials-only grant. Require current complete sufficient issuer and claim/status evidence where mandated, compatible assurance and no blocking caveats. Pending, negative, unknown or expired findings never imply verification. Quality does not issue legal accreditation or rewrite source evidence. |
+
+Owner-effect requests are persisted before handoff; the technicalDecision reference identifies the exact applicable reviewed result, authorised finding/hold recommendation or approved disposition (release requires the qualifying result/concession and exact prior restriction). digest binds exact destination, target/source version, subject, action, technical decision, reason and restriction. `readBack` uses the original request identity, rejects conflicting payload/receipt, never repeats an uncertain action. No receipt is inferred from dispatch, Quality approval or an acknowledgement of receipt. Only destination-owned committed effect with matching request, digest, action and scope may move Quality OwnerAction to committed; if actual scope differs, remain unknown and reconcile. Admission and execution use independently verified authority; destination may refuse. Unsupported actions remain recommendations with refused/unavailable state, not fabricated effects. On correction, revocation, expiry or a new source revision revalidate prospective eligibility before use; protective holds stay in force until the owning authority independently permits release. Existing quality gate and event compatibility is unchanged. Provider operations may be implemented independently from Quality and vice versa.
+
+**Source contributions.** Quality exposes its existing query/measure/discovery contracts. Reporting binds its ReportSource declaration/readSnapshot/readBatch/verifyCurrent (optional detail) to Quality's authorised query and measure projections; each sourceId/projectionId, schemaRevision, supported measure, field, grouping and purpose maps exactly to the Quality catalogue. Snapshot/cursor pinned to scope, filter, cutoff and watermark; changed, withdrawn, restricted or unknown validation invalidates downstream reliance. Reporting owns cross-owner calculation, never receives private Quality storage. Search registers a source describing only allowed metadata/fields and scopes, using the existing source-registration and source retrieval/restriction interfaces; supply committed source revisions, watermark, changes and invalidation from contributeQualityDiscovery. Authorise before ranking/counts and retrieval, never expose raw evidence. Both are optional inbound consumers; native interrogation/export remains independent. Quality declares help contexts and i18n resource contribution; Help resolves registered context and Localisation may translate attributed content only. No downstream package imports required for the core.
+
+**Compatibility and verification obligations.** Preserve all published provider types, methods, error codes and scope/permission meanings. These projections add no new mandatory provider dependency or provider permission. Mapping unknown or unsupported source fields fails closed, not defaulted. Historical proof and operative current permission are distinct. Acceptance demonstrates qualified complete and negative evidence, withheld fields, invalid/expired proof, denial/concealment, cross-scope mismatch, conflicting duplicate, withdrawal, exact replay and ambiguous owner action, all native flows without source cooperation, and real provider mappings when selected. Unimplemented target facets are delivery prerequisites only, not runtime compatibility claims. The Quality contract defines these projection types and their consumer composition entry; provider implementation specifications must satisfy this conceptual boundary without changing their existing interfaces.
+
+### Shared provider composition mapping (compatibility 1)
+
+Clock supplies ordinary readings and arithmetic, not independently verified UTC confidence. The host supplies `utcAssurance.observe()` from the separately provisioned Infrastructure UTC-01 read-only assurance resource (`utc-synchronisation`). The result must identify the actual installation and protected observation/reference; the binding qualifies actual infrastructure status, policy revision, authenticated witness, offset/uncertainty, freshness and expiry under applicable Quality constraints. Require status qualified and current Clock reading at or after observedAt and strictly before validUntil; recheck immediately before time-dependent dispatch, approval, commitment and recovery. Missing, malformed, stale, degraded or unknown evidence blocks affected action; no local/system-clock fallback. Historical authorised facts remain labelled. The read has no time-administration authority.
+
+The shared interface identifiers in the descriptor are conceptual discovery identifiers. The exact owner-side callable contract is the provider's public contract family below, not a newly named route or method on that provider. Bind one compatible provider instance at composition; route registered producer and user calls through the prevailing trusted scope. All mappings are provider-neutral, preserve source status, version, evidence and validity, and never widen rights or introduce a new mandatory mode. The provider's corresponding public types are authoritative. Where a public facet is target-only, implement its already approved semantics at the owner; no simulated production success.
+
+| Binding | Provider public entry / operation | Exact Quality usage and result qualification |
 |---|---|---|
-| iam-integration | IAMIntegration 1: caller-resolution, access-decision-port, rights-manifest | Use suite caller resolution and access-decision facets (resolveCaller and scoped provider decision), registered rights. Exact Quality scope/action/rights registration alignment requires owner review. |
-| configuration | Configuration 2: setting-declaration, effective-settings, setting-change | Use current effective-settings (resolveQualifiedScopeSnapshot), declared settings and setting-change, preserving Configuration-owned revision and activation. |
-| clock | Clock 1: current-time, temporal-validation, temporal-arithmetic | Use now(), temporal validation and add; qualify current UTC assurance and elapsed time under Clock. |
-| error-normalisation | ErrorNormalisation 1: normalise-error | Use normalise-error/normaliseError with safe catalogue and uncertainty; never change source outcome. |
-| audit | Audit 1: evidence-intake | Use registered evidence/assertion intake, admission and custody receipt; required durable accountability versus independent custody distinguished. |
-| logging | Logging 1: diagnostic-intake | Diagnostic producer intake; proposed target contract does not establish complete accepted producer interface; reconcile Quality registration and scope. |
-| media | Media 1: media-intake, media-reference-admission, media-delivery | Use Media asset intake, reference admission and deliver; no raw file store; reconcile exact file-evidence purpose, classification and receipt fields. |
-| policy | Policy 1: policy-evaluation | Use current policy evaluation for exact scope and facts; reconcile Quality fact vocabulary and required procedure binding. |
-| legal-compliance | LegalCompliance 1: qualified-constraint | Use getQualifiedConstraints and qualified hold/retention source outcome. |
-| privacy | Privacy 1: disclosure-constraint | Use disclosure-constraint and qualified retention coordination, not a Quality privacy policy. |
-| workflow | Workflow 1: procedure-requirement-evidence, approval-outcome | Bind procedure-requirement-evidence and approval-outcome for exact Quality source operation; approval outcome is not execution. |
-| integrations | IntegrationsService 1: provider-operation, callback-intake | Use getOperationCapabilities, submitProviderOperation, getAttempt/getReceipt and reconcileAttempt; lab callback registration and qualified evidence mapping require review. |
-| message-queue | MessageQueue 1: message-handoff | Registered source handoff, durable receipt; retain Quality outbox. Reconcile exact producer envelope and delivery registration. |
-| scheduler | Scheduler 1: schedule-registration | registerSchedule and corresponding registered handler, occurrence and deadline; no direct Temporal client. |
-| notifications | Notifications 1: notice-intake | notice-intake and delivery receipt, restricted evidence-free alerts. |
-| observability | Observability 1: signal-intake | Registered recorder/signal-intake, bounded source metrics. |
-| export | Export 1: render-document | render-document, authorised PDF projection; no second renderer. |
-| ui | UI 1: component-library | component-library public components, optional workspace only. |
-| theme-manager | ThemeManager 1: effective-theme | SemanticPresentationTheme v1, effective semantic tokens and public presentation stylesheet; reconcile effective-theme ID. |
-| help | Help 1: contextual-help | Native help contribution and contextual resolution, no invented provider method. |
-| localisation | Localisation 1: translation-request | Optional translation request, qualified source language, never invent translated evidence. |
+| IAM Integration 1 | ScopedIAM.resolveScopedCaller / decideScoped, Authorisation's public CallerAssertion, DecisionInput, Decision, ResourceDescriptor, Scope and PermissionDefinition | Register each exact quality permission as resource/action with its owning risk/assurance, no guest/public grant. Trusted event resolves actual actor and calling workload; installation uses actual Domain 2 installation; tenant/organisation uses Domain 3 actual tenant and owning group; organisation is a domain selector, not new IAM scope. Resolve actual personal group through Identity if applicable; deny if not representable. Match caller, target, revision, requested action, scope, purpose, context and current assurance. Only current allow and satisfied obligations is allow; deny, step-up, unavailable, expired or unknown never grant. Independently check Quality business rules, separation of duties and grant expiry; register no invented group or membership. |
+| Configuration 2 | defineConfigurationSetting / ConfigurationSettingDeclaration, resolveQualifiedScopeSnapshot for platform/tenant, getConfigurationResources().resolveEffective for registered exact resource context, requestChange | Declare seven quality.* keys with constraints/defaults in Settings, owner quality, declaration version 1, server visibility, no public/account override. Installation maps platform, tenant maps actual tenant; organisation maps only actual permitted owning group/resource context with authoritative scope (no invented organisation setting kind). Resolve atomically selected keys, complete effective values, source revision and validity; missing retention blocks activation. Use current revision at change; return Configuration receipt, pending not activation. No cast of workloads to humans; use published qualified service read where supported, otherwise block affected scheduled operation. |
+| Clock 1 | Public now, arithmetic add, compare and qualified temporal validation | Read ordinary Clock UTC instant and separately qualified Infrastructure assurance, preserve canonical millisecond instant and known uncertainty; elapsed durations use Clock arithmetic, inclusive/exclusive validity as declared. No local clock substitution for consequential commit; unavailable, stale or untrusted blocks time-sensitive use. |
+| Error Normalisation 1 | normaliseError({catalogue, inputCode, ...}) / published normalisation request | Register Quality error catalogue, map safe extracted codes with original source and known outcome; no stack or raw payload, no retry escalation by normalisation. Unknown provider error remains unknown where effect uncertain. |
+| Audit 1 | Audit.submit, submitBatch, reconcileReceipt / createAuditRelay and createAuditIntake | Register source quality and attributable assertion types for controlled decisions, evidence and refusals; immutable source event ID, digest, origin, scope, qualified actor/time/action, resource/revision, permitted evidence and correlation. Quality first durably records required source accountability and outbox atomically, pre-admission must satisfy mandatory evidence/custody floor. Submit approved assertion with trusted producer; accepted independent custody distinct from source commit; reconcile same source event ID/fingerprint for uncertain receipt. Never fabricate accepted custody or weaken mandatory precondition. |
+| Logging 1 | LoggingService.submit, submitDurable, getReceipt with DiagnosticDefinition / DiagnosticInput | Register only listed quality diagnostic codes, category/severity, bounded operation/duration/result attributes, classification, purpose and approved retention/disclosure/preservation refs; trusted producer scope. No measurements, names, evidence bytes or raw errors. Receipt distinguishes pending/filtered/accepted/rejected/throttled/unavailable/uncertain and unconfirmed/committed; ordinary logging outage degrades diagnostics, does not reverse source commit. |
+| Media 1 | prepareUpload, claimUpload, resolveAssets, attachment toReference/eligibility, reserveUse, confirmUse, deliver | Use Media-owned verified intake, processing/scan, ready exact revision, permitted audience and use reservation; atomically persist Quality metadata/intent and confirm Media use against committed Quality source version, release reservation on refusal or reconcile uncertainty. File ref is not bytes or grant. Recheck current eligibility and authorised delivery after approval or revocation; no arbitrary external URL or direct storage. |
+| Policy 1 | evaluatePolicy | Use exact definition, scope, typed facts (subject kind, designated gate, severity, method, eligibility, disposition, evidence completeness), operation and revision; return current applicable policy result, rule/definition revision, procedure/obligation requirements and validity. No inferred permissive result from unknown/conflict, no Quality policy engine or arbitrary formula. |
+| Legal Compliance 1 | getQualifiedConstraints, listHolds/getHold | Supply exact scope, resource/action, category, purpose, jurisdiction, effective date and evidence refs; consume qualified constraint, mandatory floor, validity and hold. Contradictory or unresolved applicability blocks affected disclosure/disposal or concession. |
+| Privacy 1 | resolveDisclosure, resolveRetention (resolveProcessing where applicable) | Provide exact controller/activity, subject/category, purpose, recipient, fields, scope, trigger and time; consume applicable permission/hold/retention and qualification. Unknown/missing mandatory decision cannot authorize disclosure/disposal; Quality executes only its own eligible record action. |
+| Workflow 1 | procedure-requirement-evidence source binding, getOutcome / approval-outcome | Register source quality, exact immutable Quality operation, target/revision, action/key/digest, current procedure requirement/profile, policy revisions and independent participant conditions. Check outcome with exact CaseBinding and source current evidence; final approved procedure is one condition, not Quality sign-off or another owner effect. Refusal, stale, incomplete, pending or unknown blocks controlled action. |
+| Integrations 1 | getOperationCapabilities, submitProviderOperation, getAttempt/getReceipt, reconcileAttempt, qualified callback intake | Bind approved external lab connection and immutable operation/version, scope, sample/criterion/plan revision, minimum permitted evidence and stable request/digest. Accept only authenticated callback/results for original attempt/source; submission receipt is pending, never a lab result or verdict. Reconcile original attempt before repeat. Validate method, issuer, calibration and competence independently. |
+| Message Queue 1 | handoff(context, claim, source) / reconcileCustody and registered source claim/checkpoint | Quality owns the committed outbox and stable event/revision; expose immutable authorised claim and checkpoint after independent custody; MQ receipt is transport custody, not destination's effect. Use same original claim/digest on recovery; retain until confirmed, bounded backpressure, no direct provider transport. |
+| Scheduler 1 | registerSchedule with Definition and Command, registered handler | Declare Quality task codes, scope, occurrence ID, deadline, actor/workload and revision; runQualityTasks rechecks current authority and deduplicates occurrence. No direct Temporal access. Missing mode uses on-access expiry and bounded operator recovery; scheduler acceptance never means job succeeded. |
+| Notifications 1 | submitNotice and authorised listNotices/getNotice status via owner | Register notice type/purpose and approved recipient scope, opaque reference and template key; no confidential lab details or raw evidence. Custody receipt is not confirmed delivery; due state remains native. |
+| Observability 1 | recorder(sourceId) / submitTelemetry | Register bounded operational instruments (latency, counts, queue age/depth, readiness and failure), no identity or raw Quality labels; preserve valid units, source registration and receipt; collector outage only degrades visibility. |
+| Export 1 | renderDocument / renderPdf | Provide eligible typed report content/fields, qualified cutoff/coverage/limitations, selected locale and document format. Honour render limits and reported losses; PDF optional only, native CSV/JSON independent; delivered output is not a legal certificate. |
+| UI 1 | published UI component library and provideUiContext/useUiContext | Compose public components, semantic primitives and accessible interactions; no direct cross-owner service or UI private imports. |
+| Theme Manager 1 | SemanticPresentationTheme v1, useThemeRuntime().effectiveTheme, public presentation.css | Use existing semantic vocabulary and effective theme; host-selected fallback as owner's contract, no Quality theme state or competing override. The conceptual effective-theme label names this existing interface, not a new provider export. |
+| Help 1 | composeHelp, native manifest/context contribution, resolveContext/getTopic | Register the Quality help contexts and permitted topic resources; current audience and help scope enforced. Essential action instructions remain available; no exposure of inaccessible examples. |
+| Localisation 1 | requestTranslation and qualified result/read-back | Bind authorised source-revisioned text, source/target locale, purpose, rights and revision. Asynchronous or incomplete remains unavailable translated content, never changes source evidence or machine tokens. Native messages and source text remain usable. |
 
-`bindings.clock` in infrastructure requirements denotes the `clock` binding, not direct access to infrastructure UTC internals. The optional Media provider obtains its own object storage, not Quality. A conditional source exchange is not an installed package dependency. Quality consumes exact scoped, source-revisioned evidence from registered owner bindings (or the qualified proof supplied for that operation), and returns/receives its own source facts using the ingress and operation catalogue. Source fact includes origin reference, observed/effective/recorded time, scope, issuer/authority, validity, source outcome and limitations. Unknown, incomplete, stale, revoked or unauthorised fact cannot establish eligibility. A request for an owner effect is correlated by stable request ID and subject/source revision; only owner's current qualified receipt establishes its effect. No reverse static imports.
-
-| Source owner | Quality interaction / available evidence | Outstanding reconciliation |
-|---|---|---|
-| Product | Approved revision, criteria, tolerance and source constraints; conceptual product-revision | Published Product contract facets do not establish general Quality-facing revision/criteria proof; reconcile source projection. |
-| Manufacturing | Exact delegated gate designation and operational request/acknowledgement; native checks remain separate | Existing UUID facet does not publish operation-execution or Quality gate binding; conceptual Manufacturing confirms delegated ownership. |
-| Inventory | getGenealogy, stock hold/release operations, scoped receipt; Inventory alone commits stock | Reconcile action request and receipt mapping to actual Inventory operations; no automatic release from pass. |
-| Asset | Equipment, calibration and suitability evidence; Asset remains lifecycle owner | Reconcile asset-evidence projection and validity/withdrawal from published Asset service; do not infer calibration from allocation. |
-| Warehouse | Receiving and handling observations; conceptual receiving and ingestObservation | Existing contract only UUID facet; reconcile versioned receipt evidence. |
-| Logistics | Qualified custody and delivery evidence from Logistics-owned records | Reconcile scoped delivery projection; no transfer of custody authority. |
-| Facility | Site restrictions and zone governance; qualified source proof | Booking-facing facility facet does not define full Quality interface. |
-| Party | Party identity, relationship and eligible recipient reference | Existing facets do not supply complete Quality-facing party-reference; no local duplicate. |
-| Order | Commercial obligation read-back, contractual acceptance requirements | Preserve published Order facet; reconcile exact Quality obligations including non-waivable floors. |
-| Qualification | Award-decision/award-eligibility/scheme-definition per Qualification design; published QualificationAwardV1.getAward for exact current final award | Quality conceptual award-history is not a published interface; reconcile naming and scope, competence mapping and revocation; a final award alone does not prove eligibility for a method. |
-| Verification | Qualified finding and issuer-trust evidence, current scope and validity | Published credentials/age facets are not broad Quality verification contract; reconcile approved issuer and calibration evidence. |
-| Reporting | Consumer of contributeQualityFacts, scoped authorised snapshots | Match published source port (no reverse runtime dependency); source controls disclosure. |
-| Search | Consumer of contributeQualityDiscovery, safe scoped IDs/metadata and withdrawal | Match registerSource/source-registration and watermark semantics; no reverse runtime requirement. |
-
-All these owner-specific reconciliation items are intentionally not resolved by inventing their signatures. A contract-conformant Quality mock can simulate qualified received proof and known, denied, pending, stale and unknown responses independently; integrated acceptance needs actual provider mappings. The proposed Quality binding map is intentionally not a new canonical common provider schema. For implementation, use the selected existing owner interfaces or obtain owner-approved additive facets. Missing provider contracts for selected conditional features must not block the independent native/manual-subject domain core. Mandatory bindings fail closed as specified. No existing published interface is removed or altered.
+Reporting and Search are incoming consumers as specified in Qualified cross-owner exchange, not dependencies of Quality. Provider versions describe the current target compatibility family, not a package release. All public provider types remain owner-owned; Quality's projection is permitted only as a narrow structural mapping from public input and result, not a reimplementation. A required provider that cannot represent a selected scope or required field refuses the affected operation; no permissive adapter, fallback local authority or unknown-as-success. Where a provider publishes only a subset of its conceptual design, the shared mapping specifies the additive requirement in the design and does not alter any accepted provider interface. Real binding and compatibility acceptance remain G2–G4 delivery evidence, not an outstanding ownership or interaction design decision.
 
 ### Settings
 

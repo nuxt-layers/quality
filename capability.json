@@ -42,7 +42,7 @@
         "access-decision-port",
         "rights-manifest"
       ],
-      "purpose": "Use suite caller resolution and access-decision facets (resolveCaller and scoped provider decision), registered rights. Exact Quality scope/action/rights registration alignment requires owner review."
+      "purpose": "ScopedIAM resolveScopedCaller/decideScoped, exact Quality permission registration and actual resource scope; current allow with satisfied obligations."
     },
     {
       "capability": "Configuration",
@@ -53,7 +53,7 @@
         "effective-settings",
         "setting-change"
       ],
-      "purpose": "Use current effective-settings (resolveQualifiedScopeSnapshot), declared settings and setting-change, preserving Configuration-owned revision and activation."
+      "purpose": "Declare Quality settings; qualified atomic effective settings and Configuration-owned requestChange receipt; never infer activation."
     },
     {
       "capability": "Clock",
@@ -64,7 +64,7 @@
         "temporal-validation",
         "temporal-arithmetic"
       ],
-      "purpose": "Use now(), temporal validation and add; qualify current UTC assurance and elapsed time under Clock."
+      "purpose": "Qualified now, temporal validation, arithmetic and validity; no system-clock fallback for consequential decisions."
     },
     {
       "capability": "ErrorNormalisation",
@@ -73,7 +73,7 @@
       "interfaces": [
         "normalise-error"
       ],
-      "purpose": "Use normalise-error/normaliseError with safe catalogue and uncertainty; never change source outcome."
+      "purpose": "normaliseError with registered Quality catalogue; preserve actual source outcome and uncertainty."
     },
     {
       "capability": "Audit",
@@ -82,7 +82,7 @@
       "interfaces": [
         "evidence-intake"
       ],
-      "purpose": "Use registered evidence/assertion intake, admission and custody receipt; required durable accountability versus independent custody distinguished."
+      "purpose": "Registered source assertions, source outbox, submit and reconcileReceipt; custody distinct from Quality commit."
     },
     {
       "capability": "Logging",
@@ -91,7 +91,7 @@
       "interfaces": [
         "diagnostic-intake"
       ],
-      "purpose": "Diagnostic producer intake; proposed target contract does not establish complete accepted producer interface; reconcile Quality registration and scope."
+      "purpose": "Registered quality DiagnosticDefinition, submit/submitDurable and getReceipt; scoped bounded diagnostics."
     },
     {
       "capability": "Media",
@@ -102,7 +102,7 @@
         "media-reference-admission",
         "media-delivery"
       ],
-      "purpose": "Use Media asset intake, reference admission and deliver; no raw file store; reconcile exact file-evidence purpose, classification and receipt fields."
+      "purpose": "Media prepare/claim, approved revision and reference eligibility, reserve/confirm use and authorised deliver."
     },
     {
       "capability": "Policy",
@@ -111,7 +111,7 @@
       "interfaces": [
         "policy-evaluation"
       ],
-      "purpose": "Use current policy evaluation for exact scope and facts; reconcile Quality fact vocabulary and required procedure binding."
+      "purpose": "evaluatePolicy with exact source facts, applicable decision/obligations and qualified revision."
     },
     {
       "capability": "LegalCompliance",
@@ -120,7 +120,7 @@
       "interfaces": [
         "qualified-constraint"
       ],
-      "purpose": "Use getQualifiedConstraints and qualified hold/retention source outcome."
+      "purpose": "getQualifiedConstraints and qualified hold/retention source outcome."
     },
     {
       "capability": "Privacy",
@@ -129,7 +129,7 @@
       "interfaces": [
         "disclosure-constraint"
       ],
-      "purpose": "Use disclosure-constraint and qualified retention coordination, not a Quality privacy policy."
+      "purpose": "resolveDisclosure/resolveRetention and applicable processing decision."
     },
     {
       "capability": "Workflow",
@@ -139,7 +139,7 @@
         "procedure-requirement-evidence",
         "approval-outcome"
       ],
-      "purpose": "Bind procedure-requirement-evidence and approval-outcome for exact Quality source operation; approval outcome is not execution."
+      "purpose": "Exact Quality procedure-requirement-evidence source binding and getOutcome; approval is not execution."
     },
     {
       "capability": "IntegrationsService",
@@ -149,7 +149,7 @@
         "provider-operation",
         "callback-intake"
       ],
-      "purpose": "Use getOperationCapabilities, submitProviderOperation, getAttempt/getReceipt and reconcileAttempt; lab callback registration and qualified evidence mapping require review."
+      "purpose": "getOperationCapabilities, submitProviderOperation, getAttempt/getReceipt, reconcileAttempt and qualified callback."
     },
     {
       "capability": "MessageQueue",
@@ -158,7 +158,7 @@
       "interfaces": [
         "message-handoff"
       ],
-      "purpose": "Registered source handoff, durable receipt; retain Quality outbox. Reconcile exact producer envelope and delivery registration."
+      "purpose": "handoff and reconcileCustody with registered committed source claim/checkpoint."
     },
     {
       "capability": "Scheduler",
@@ -167,7 +167,7 @@
       "interfaces": [
         "schedule-registration"
       ],
-      "purpose": "registerSchedule and corresponding registered handler, occurrence and deadline; no direct Temporal client."
+      "purpose": "registerSchedule and registered current authorised handler, occurrence and deadline."
     },
     {
       "capability": "Notifications",
@@ -176,7 +176,7 @@
       "interfaces": [
         "notice-intake"
       ],
-      "purpose": "notice-intake and delivery receipt, restricted evidence-free alerts."
+      "purpose": "submitNotice and independent delivery receipt; no confidential payload."
     },
     {
       "capability": "Observability",
@@ -185,7 +185,7 @@
       "interfaces": [
         "signal-intake"
       ],
-      "purpose": "Registered recorder/signal-intake, bounded source metrics."
+      "purpose": "Registered recorder or submitTelemetry with bounded source metrics."
     },
     {
       "capability": "Export",
@@ -194,7 +194,7 @@
       "interfaces": [
         "render-document"
       ],
-      "purpose": "render-document, authorised PDF projection; no second renderer."
+      "purpose": "renderDocument/renderPdf for permitted qualified report; native CSV/JSON remain."
     },
     {
       "capability": "UI",
@@ -203,7 +203,7 @@
       "interfaces": [
         "component-library"
       ],
-      "purpose": "component-library public components, optional workspace only."
+      "purpose": "Published component-library public components and context, optional workspace only."
     },
     {
       "capability": "ThemeManager",
@@ -212,7 +212,7 @@
       "interfaces": [
         "effective-theme"
       ],
-      "purpose": "SemanticPresentationTheme v1, effective semantic tokens and public presentation stylesheet; reconcile effective-theme ID."
+      "purpose": "SemanticPresentationTheme v1, effective theme and public presentation.css."
     },
     {
       "capability": "Help",
@@ -221,7 +221,7 @@
       "interfaces": [
         "contextual-help"
       ],
-      "purpose": "Native help contribution and contextual resolution, no invented provider method."
+      "purpose": "Native manifest/context contribution, resolveContext/getTopic."
     },
     {
       "capability": "Localisation",
@@ -230,7 +230,7 @@
       "interfaces": [
         "translation-request"
       ],
-      "purpose": "Optional translation request, qualified source language, never invent translated evidence."
+      "purpose": "requestTranslation and qualified current attributable result."
     }
   ],
   "publicExports": [
@@ -243,6 +243,21 @@
       "port": "database",
       "optional": false,
       "purpose": "Scoped PostgreSQL connection and independent migration lifecycle"
+    },
+    {
+      "port": "sourceBindings",
+      "optional": true,
+      "purpose": "Qualified conditional source proofs; source or registered ingress remains owner-authoritative."
+    },
+    {
+      "port": "ownerEffects",
+      "optional": true,
+      "purpose": "Selected Inventory/Manufacturing own-effect submission and exact read-back; recommendation without binding never claims execution."
+    },
+    {
+      "port": "utcAssurance",
+      "optional": false,
+      "purpose": "Separately qualified read-only infrastructure UTC-01 assurance for time-sensitive reliance."
     }
   ],
   "integration": {
